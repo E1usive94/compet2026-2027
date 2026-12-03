@@ -5,20 +5,20 @@ const dialog = document.querySelector("#dialog");
 const dialogContent = document.querySelector("#dialog-content");
 const levels = ["Базовый", "Продвинутый", "Экспертный"];
 const profiles = [
-  {name: "Экзамены", focus: [3, 4, 9], evidence: ["Диагностическая работа с разбором", "План подготовки к экзамену", "Результаты повторной диагностики"]},
-  {name: "Олимпиады", focus: [10, 11, 12, 13], evidence: ["Подборка олимпиадных задач", "План подготовки команды", "Разбор олимпиадных результатов"]},
-  {name: "Проекты и профориентация", focus: [0, 7, 8], evidence: ["Паспорт ученического проекта", "Критерии защиты проекта", "Отзыв о профориентационном мероприятии"]},
-  {name: "Сопровождение учеников", focus: [4, 5, 6], evidence: ["План индивидуального сопровождения", "Пример развивающей обратной связи", "Динамика ученика по итогам маршрута"]}
+  {name: "Экзамены", goal: "Готовить учеников к экзаменам", focus: [3, 4, 9], evidence: ["Диагностическая работа с разбором", "План подготовки к экзамену", "Результаты повторной диагностики"]},
+  {name: "Олимпиады", goal: "Готовить учеников к олимпиадам", focus: [10, 11, 12, 13], evidence: ["План выявления способных учеников", "Решения задач муниципального этапа и разбор ошибок", "План работы олимпиадного кружка"]},
+  {name: "Проекты и профориентация", goal: "Стать наставником ученических проектов", focus: [0, 7, 8], evidence: ["Паспорт индивидуального или группового проекта", "Критерии защиты проекта", "Отзыв о профориентационном мероприятии"]},
+  {name: "Сопровождение учеников", goal: "Помогать ученикам справляться с трудностями в учёбе", focus: [4, 5, 6], evidence: ["План индивидуального сопровождения", "Пример развивающей обратной связи", "Динамика ученика по итогам маршрута"]}
 ];
 const competencies = [
   "Предметная экспертиза", "Проектирование урока", "Методика преподавания",
   "Оценивание и обратная связь", "Анализ результатов обучения", "Индивидуализация обучения",
   "Работа с учебной мотивацией", "Цифровые инструменты", "Проектная деятельность",
-  "Подготовка к экзаменам", "Выявление олимпиадного потенциала", "Методика решения нестандартных задач",
-  "Проектирование олимпиадной подготовки", "Сопровождение олимпиадных команд"
+  "Подготовка к экзаменам", "Т1 · Выявление способных и одарённых учеников", "Т2 · Решение олимпиадных задач",
+  "Т3 · Подготовка сильных учеников", "Т4 · Поддержка олимпиадников при неудачах и перегрузке"
 ];
 const staff = [
-  {name: "Анна Соколова", subject: "Математика", step: 0, profile: 0, scores: [3, 2, 2, 2, 1, 2, 2, 3, 2, 2, 1, 1, 1, 1]},
+  {name: "Анна Сергеевна", subject: "Химия", step: 0, profile: 1, scores: [2, 2, 2, 2, 1, 2, 2, 3, 2, 2, 1, 1, 1, 1]},
   {name: "Михаил Орлов", subject: "Информатика", step: 1, profile: 0, scores: [3, 3, 2, 2, 2, 1, 2, 3, 3, 3, 2, 2, 1, 1]},
   {name: "Елена Волкова", subject: "Математика", step: 2, profile: 1, scores: [3, 3, 3, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2]},
   {name: "Ирина Белова", subject: "Биология", step: 0, profile: 2, scores: [2, 2, 2, 1, 1, 2, 2, 2, 3, 1, 1, 1, 1, 1]},
@@ -29,11 +29,11 @@ const stages = ["Учитель", "Старший учитель", "Ведущи
 const teacher = staff[0];
 const tabs = {
   teacher: [["portfolio", "Портфолио"], ["route", "Маршрут и КПК"], ["attestation", "Аттестация"]],
-  director: [["overview", "Сводка школы"], ["team", "Педагоги"], ["profiles", "Профили и ступени"]]
+  director: [["overview", "Обзор команды"], ["team", "Педагоги"], ["profiles", "Профили и ступени"]]
 };
 const subjects = ["Все предметы", ...new Set(staff.map(person => person.subject))];
-let goal = 0;
-let diagnostic = "";
+let goal = teacher.profile;
+const diagnosticResults = new Map();
 let assignedCourse = null;
 let subject = subjects[0];
 let returnFocus = null;
@@ -81,6 +81,17 @@ function articleCard(item) {
     <h3>${item.title}</h3><p>${item.brief}</p><a class="text-link" href="#article/${item.id}">Подробнее</a></article>`;
 }
 
+function entrance() {
+  return `<div class="wrap entry">
+    <section class="panel entry-panel" aria-labelledby="entry-title">
+      <p class="kicker">Демоверсия</p>
+      <h1 id="entry-title">Вход в личный кабинет</h1>
+      <p>Выберите, какой кабинет открыть.</p>
+      ${roleCards()}
+    </section>
+  </div>`;
+}
+
 function dashboard(role, page, screen) {
   const isTeacher = role === "teacher";
   const nav = tabs[role].map(([slug, label]) => {
@@ -88,11 +99,11 @@ function dashboard(role, page, screen) {
     return `<a href="#${role}/${slug}"${current}>${label}</a>`;
   }).join("");
   return `<div class="wrap dashboard">
-    <div class="toolbar"><a class="text-link" href="#">На главную</a><button class="button secondary" data-choose>Сменить режим</button></div>
+    <div class="toolbar"><a class="text-link" href="#">К выбору кабинета</a><button class="button secondary" data-choose>Сменить кабинет</button></div>
     <section class="dash-hero">
       <p class="kicker">Личный кабинет · Деморежим</p>
       <h1>${isTeacher ? "Кабинет учителя" : "Кабинет директора"}</h1>
-      <p>${isTeacher ? "Анна Соколова · Математика · Школа «Горизонт»" : "Школа «Горизонт» · Сводка по педагогической команде"}</p>
+      <p>${isTeacher ? `${teacher.name} · ${teacher.subject} · Школа «Горизонт»` : "Школа «Горизонт» · Обзор педагогической команды"}</p>
     </section>
     <nav class="tabs" aria-label="Разделы кабинета">${nav}</nav>
     ${screen()}
@@ -123,9 +134,9 @@ function format(number) {
 function teacherPortfolio() {
   const profile = profiles[goal];
   return `<div class="stats">
+      ${stat("Текущая категория в модели", `${stages[teacher.step]} · ${profiles[teacher.profile].name}`, "Подтверждён базовый уровень Т1–Т4")}
+      ${stat("Целевая категория в модели", `${stages[1]} · ${profile.name}`, profile.goal)}
       ${stat("Компетенции на уровне 2–3", teacher.scores.filter(score => score >= 2).length + " из 14", "По демонстрационной карте")}
-      ${stat("Текущая ступень", stages[teacher.step], "В профессиональной модели")}
-      ${stat("Целевой профиль", profile.name, "Цель · Старший учитель")}
     </div>
     <div class="columns">
       <div class="panel">
@@ -137,19 +148,21 @@ function teacherPortfolio() {
       <div>
         <section class="panel callout">
           <div class="panel-head"><h2>Профессиональная цель</h2></div>
-          <p>Старший учитель · ${profile.name}</p>
-          <label class="field-label" for="goal">Выбрать профиль</label>
-          <select id="goal">${profiles.map((item, index) => `<option value="${index}"${index === goal ? " selected" : ""}>${item.name}</option>`).join("")}</select>
+          <label class="field-label" for="goal">Что вы хотите делать?</label>
+          <select id="goal">${profiles.map((item, index) => `<option value="${index}"${index === goal ? " selected" : ""}>${item.goal}</option>`).join("")}</select>
           <a class="button primary" href="#teacher/route">Открыть мой маршрут</a>
         </section>
         <section class="panel">
           <div class="panel-head"><h2>Диагностика</h2></div>
-          <p>${diagnostic || "Оцените следующий шаг для развития компетенции."}</p>
+          <p>${diagnosticResults.get(goal) || "Оцените следующий шаг для развития компетенции."}</p>
           <button class="button secondary" data-diagnostic>Пройти пример диагностики</button>
         </section>
         <section class="panel">
           <div class="panel-head"><h2>История развития</h2></div>
-          <ul class="plain-list"><li>Добавлен разбор пробной работы по математике.</li><li>Подтверждён продвинутый уровень по проектированию урока.</li></ul>
+          <ul class="plain-list">
+            <li>Анна Сергеевна подтвердила базовый уровень олимпиадных компетенций: составила план выявления способных учеников, разобрала задачи муниципального этапа и защитила план кружка.</li>
+            <li>Кружок прошёл школьный этап, трое учеников стали призёрами муниципального этапа.</li>
+          </ul>
         </section>
       </div>
     </div>`;
@@ -162,7 +175,8 @@ function teacherRoute() {
   return `<div class="columns">
     <section class="panel">
       <div class="panel-head"><h2>Маршрут развития</h2><span class="chip">${profile.name}</span></div>
-      <p>Ближайшая точка роста: <strong>${competencies[focus].toLowerCase()}</strong>.</p>
+      <p>Ближайшая точка роста — <strong>${competencies[focus]}</strong>.</p>
+      ${goal === teacher.profile ? "<p>К следующей ступени нужно системно готовить учеников к муниципальному этапу и подтвердить продвинутый уровень по Т1–Т4.</p>" : ""}
       <ol class="steps">
         <li><strong>Диагностика.</strong> Зафиксировать исходный уровень.</li>
         <li><strong>КПК и практика.</strong> Применить инструменты курса в работе с классом.</li>
@@ -174,7 +188,7 @@ function teacherRoute() {
     </section>
     <section class="panel callout">
       <div class="panel-head"><h2>Рекомендация КПК</h2><span class="chip">ЦПМ. Учителям</span></div>
-      <h3>${courses[goal]}</h3><p>Пример курса для профиля «${profile.name}». Практическая работа связана с вашей точкой роста.</p>
+      <h3>${courses[goal]}</h3><p>Практическая работа поможет продвинуться к цели «${profile.goal}».</p>
       <button class="button primary" data-course="${goal}" aria-pressed="${assignedCourse === goal}">${assignedCourse === goal ? "Убрать курс из маршрута" : "Добавить курс в маршрут"}</button>
       ${assignedCourse === goal ? '<p class="inline-status" role="status">Курс добавлен в демонстрационный маршрут.</p>' : ""}
     </section>
@@ -212,7 +226,7 @@ function directorOverview() {
   const needs = averages.map((value, index) => ({value, index})).filter(item => item.value < 2)
     .sort((a, b) => a.value - b.value);
   const strongest = averages.indexOf(Math.max(...averages));
-  return `<div class="toolbar"><h2>Сводка по компетенциям</h2>${subjectField()}</div>
+  return `<div class="toolbar"><h2>Компетенции педагогической команды</h2>${subjectField()}</div>
     <div class="stats">
       ${stat("Средний уровень", format(overall) + " / 3", "По 14 компетенциям")}
       ${stat("Зоны роста", needs.length + " из 14", "Средний уровень ниже 2,0")}
@@ -276,16 +290,18 @@ function showDialog(title, body) {
   dialog.querySelector(".close").focus();
 }
 
-function chooseRole() {
-  showDialog("Выберите режим", `<p class="subtle">Откройте один из двух кабинетов с демонстрационными данными.</p>
-    <div class="role-cards">
-      <a class="role-card" href="#teacher/portfolio" data-enter><strong>Я учитель</strong><span>Портфолио, компетенции, маршрут и аттестация</span></a>
-      <a class="role-card" href="#director/overview" data-enter><strong>Я директор</strong><span>Сводка школы, зоны роста и карточки педагогов</span></a>
-    </div>`);
+function roleCards() {
+  return `<div class="role-cards">
+    <a class="role-card" href="#teacher/portfolio" data-enter><strong>Я учитель</strong><span>Портфолио, компетенции, маршрут и аттестация</span></a>
+    <a class="role-card" href="#director/overview" data-enter><strong>Я директор</strong><span>Компетенции команды, зоны роста и карточки педагогов</span></a>
+  </div>`;
 }
 
 function render(moveFocus = false) {
   const [role, requestedPage] = location.hash.slice(1).split("/");
+  const isPublic = ["site", "about", "areas", "news", "article"].includes(role);
+  document.querySelector(".public-nav").hidden = !isPublic;
+  document.querySelector(".login").hidden = !isPublic;
   if (Object.hasOwn(screens, role)) {
     const page = Object.hasOwn(screens[role], requestedPage) ? requestedPage : tabs[role][0][0];
     main.innerHTML = dashboard(role, page, screens[role][page]);
@@ -296,7 +312,7 @@ function render(moveFocus = false) {
     }
     return;
   }
-  main.innerHTML = landing();
+  main.innerHTML = isPublic ? landing() : entrance();
   document.title = "ЦПМ · Демо личного кабинета";
   if (role === "article") {
     const article = articles.find(item => item.id === requestedPage);
@@ -304,16 +320,24 @@ function render(moveFocus = false) {
   } else {
     const section = ["about", "areas", "news"].includes(role) && document.getElementById(role);
     if (section) section.scrollIntoView();
-    if (moveFocus && !section) window.scrollTo(0, 0);
+    if (moveFocus && !section) {
+      main.focus({preventScroll: true});
+      window.scrollTo(0, 0);
+    }
   }
 }
 
 function openDiagnostic() {
-  showDialog("Пример диагностики", `<p>Средний балл класса вырос, но большинство ошибок всё ещё приходится на один тип задач. Что стоит проверить первым?</p>
+  const isOlympiad = goal === teacher.profile;
+  const question = isOlympiad
+    ? "Как выявить учеников для олимпиадного кружка по химии?"
+    : "Средний балл класса вырос, но большинство ошибок всё ещё приходится на один тип задач. Что стоит проверить первым?";
+  const answers = isOlympiad
+    ? ["Пригласить только учеников с отличными четвертными оценками.", "Предложить классу несколько нестандартных задач и посмотреть, как ученики рассуждают.", "Выбрать тех, кто быстрее всех справляется с типовыми упражнениями."]
+    : ["Средний результат класса за весь учебный год.", "Ошибки по этому типу задач и их причины.", "Число выполненных заданий в целом."];
+  showDialog("Пример диагностики", `<p>${question}</p>
     <form id="diagnostic-form">
-      <label class="answer"><input type="radio" name="answer" value="group" required> Средний результат класса за весь учебный год.</label>
-      <label class="answer"><input type="radio" name="answer" value="errors" required> Ошибки по этому типу задач и их причины.</label>
-      <label class="answer"><input type="radio" name="answer" value="volume" required> Число выполненных заданий в целом.</label>
+      ${answers.map((answer, index) => `<label class="answer"><input type="radio" name="answer" value="${index}" required> ${answer}</label>`).join("")}
       <button class="button primary" type="submit">Проверить ответ</button>
       <p id="diagnostic-result" class="inline-status" role="status"></p>
     </form>`);
@@ -323,8 +347,8 @@ document.addEventListener("click", event => {
   const trigger = event.target.closest("button, [data-enter]");
   if (!trigger) return;
   const data = trigger.dataset;
-  if (Object.hasOwn(data, "choose")) chooseRole();
-  if (Object.hasOwn(data, "close") || Object.hasOwn(data, "enter")) dialog.close();
+  if (Object.hasOwn(data, "choose")) showDialog("Выберите кабинет", roleCards());
+  if (dialog.open && (Object.hasOwn(data, "close") || Object.hasOwn(data, "enter"))) dialog.close();
   if (Object.hasOwn(data, "diagnostic")) openDiagnostic();
   if (Object.hasOwn(data, "course")) {
     const course = Number(data.course);
@@ -340,8 +364,11 @@ document.addEventListener("click", event => {
   }
   if (Object.hasOwn(data, "evidence")) {
     const profile = profiles[Number(data.evidence)];
-    showDialog(profile.name, `<p>Примеры материалов для ступени «Старший учитель».</p>
-      <ul class="plain-list">${profile.evidence.map((entry, index) => `<li>${entry} · <strong>${index === 0 ? "Пример подтверждён" : "Запланировано"}</strong></li>`).join("")}</ul>`);
+    const note = profile === profiles[teacher.profile]
+      ? "Анна Сергеевна представила эти материалы, чтобы подтвердить базовую ступень «Учитель · Олимпиады»."
+      : "Примеры материалов для портфолио.";
+    showDialog(profile.name, `<p>${note}</p>
+      <ul class="plain-list">${profile.evidence.map(entry => `<li>${entry}</li>`).join("")}</ul>`);
   }
   if (Object.hasOwn(data, "staff")) {
     const person = staff[Number(data.staff)];
@@ -361,11 +388,12 @@ document.addEventListener("change", event => {
 dialog.addEventListener("submit", event => {
   if (event.target.id !== "diagnostic-form") return;
   event.preventDefault();
-  const correct = new FormData(event.target).get("answer") === "errors";
-  diagnostic = correct ? "Демонстрационное задание выполнено верно." : "Демонстрационное задание пройдено. Можно попробовать ещё раз.";
-  dialog.querySelector("#diagnostic-result").textContent = correct
-    ? "Верно. Анализ ошибок по типу задания подскажет, что именно нужно отработать."
-    : "Есть более точный способ. Проверьте вариант, который помогает найти причину ошибок.";
+  const correct = new FormData(event.target).get("answer") === "1";
+  diagnosticResults.set(goal, correct ? "Демонстрационное задание выполнено верно." : "Демонстрационное задание пройдено. Можно попробовать ещё раз.");
+  const feedback = goal === teacher.profile
+    ? ["Попробуйте вариант, который покажет, как ученики рассуждают в новой ситуации.", "Верно. Нестандартные задачи помогают заметить учеников, чьи способности могут быть не видны по оценкам."]
+    : ["Проверьте вариант, который помогает найти причину ошибок.", "Верно. Анализ ошибок по типу задания подскажет, что именно нужно отработать."];
+  dialog.querySelector("#diagnostic-result").textContent = feedback[Number(correct)];
   render();
 });
 

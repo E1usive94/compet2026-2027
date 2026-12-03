@@ -89,6 +89,12 @@ dialog::backdrop { background: #101b44ae; }
 .role-card:hover { border-color: var(--blue); background: #edf0ff; }
 .role-card strong, .role-card span { display: block; }
 .role-card strong { color: var(--blue); margin-bottom: 5px; }
+.entry { display: grid; place-items: center; padding-block: clamp(24px, 8vh, 80px); }
+.entry .entry-panel { width: min(100%, 680px); margin: 0; padding: clamp(20px, 5vw, 48px); }
+.entry-panel .kicker { color: var(--blue); }
+.entry-panel h1 { font-size: clamp(1.95rem, 5vw, 3.35rem); margin: 8px 0 12px; }
+.entry-panel .role-card { padding: clamp(12px, 3vw, 20px); }
+.entry-panel .role-card span { color: var(--muted); font-size: .92rem; }
 .dashboard { margin-block: 30px 60px; }
 .toolbar, .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar { margin-bottom: 16px; }
@@ -156,6 +162,7 @@ td .button { white-space: nowrap; }
   .card, .panel, .stat { padding: 15px; }
   .stat strong { margin: 4px 0; }
   .profile-grid { grid-template-columns: 1fr; }
+  .entry-panel .role-cards { grid-template-columns: 1fr; }
   .metric { grid-template-columns: minmax(0, 1.5fr) minmax(38px, 1fr) 50px; gap: 6px; }
   .footer-inner { gap: 3px; justify-content: center; flex-direction: column; align-items: flex-start; }
 }
